@@ -26,5 +26,32 @@ idalib-macros = { version = "0.11.1", path = "../idalib-macros", optional = true
 idalib-sys = { version = "0.11.1", path = "../idalib-sys" }
 thiserror = "1"
 
+[dev-dependencies]
+tempfile = "3"
+
 [build-dependencies]
 idalib-build = { version = "0.11.1", path = "../idalib-build" }
+
+[[test]]
+name = "test_bytes"
+harness = false
+
+[[test]]
+name = "test_instructions"
+harness = false
+
+[[test]]
+name = "test_metadata"
+harness = false
+
+[[test]]
+name = "test_search"
+harness = false
+
+[[test]]
+name = "test_segments"
+harness = false
+
+[[test]]
+name = "test_strings"
+harness = false
