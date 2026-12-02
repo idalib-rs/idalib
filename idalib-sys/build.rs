@@ -151,6 +151,12 @@ fn main() {
         ("MIPS_.*", "insn_mips.rs"),
     ];
 
+    // the bridge does not include allins.hpp, so autocxx does not track it
+    println!(
+        "cargo::rerun-if-changed={}",
+        ida.join("allins.hpp").display()
+    );
+
     for (prefix, output) in insn_consts {
         let insn = autocxx_bindgen::builder()
             .header(ida.join("pro.h").to_str().expect("path is valid string"))
@@ -192,8 +198,6 @@ fn main() {
 
     println!("cargo::metadata=sdk={}", sdk_path.display());
 
-    println!(
-        "cargo::rerun-if-changed={}",
-        ffi_path.join("lib.rs").display()
-    );
+    // the bridge in lib.rs includes the C++ helpers in src/*.h
+    println!("cargo::rerun-if-changed={}", ffi_path.display());
 }
