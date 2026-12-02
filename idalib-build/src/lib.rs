@@ -1,5 +1,5 @@
-use std::env;
 use std::path::{Path, PathBuf};
+use std::{env, fs};
 
 /// Returns the OS of the target being built (e.g., `linux`).
 fn target_os() -> String {
@@ -11,7 +11,70 @@ fn target_arch() -> String {
     env::var("CARGO_CFG_TARGET_ARCH").expect("CARGO_CFG_TARGET_ARCH should be set")
 }
 
+/// Returns the install directory in `Paths.ida-install-dir` of `ida-config.json`, as
+/// `hcli ida set-default` writes it. The file is in the first directory of `$IDAUSR` that has
+/// one, or else in the default user directory. The installation runs on the build host, so this
+/// returns `None` when the target is another OS.
+fn ida_config_install_dir() -> Option<PathBuf> {
+    if target_os() != env::consts::OS {
+        return None;
+    }
+
+    println!("cargo::rerun-if-env-changed=IDAUSR");
+    let user_dirs: Vec<PathBuf> = match env::var_os("IDAUSR") {
+        Some(dirs) => env::split_paths(&dirs)
+            .filter(|dir| !dir.as_os_str().is_empty())
+            .collect(),
+        None if cfg!(windows) => vec![
+            PathBuf::from(env::var_os("APPDATA")?)
+                .join("Hex-Rays")
+                .join("IDA Pro"),
+        ],
+        None => vec![PathBuf::from(env::var_os("HOME")?).join(".idapro")],
+    };
+    let config_path = user_dirs
+        .into_iter()
+        .map(|dir| dir.join("ida-config.json"))
+        .find(|path| path.is_file())?;
+    // only a file that exists: cargo reruns the build script on every build for a missing one
+    println!("cargo::rerun-if-changed={}", config_path.display());
+
+    let config = fs::read_to_string(&config_path)
+        .map_err(anyhow::Error::from)
+        .and_then(|config| Ok(serde_json::from_str::<serde_json::Value>(&config)?));
+    let config = match config {
+        Ok(config) => config,
+        Err(e) => {
+            println!("cargo::warning=cannot read {}: {e}", config_path.display());
+            return None;
+        }
+    };
+    // IDA writes an empty directory when it creates the file
+    let dir = config.get("Paths")?.get("ida-install-dir")?.as_str()?;
+    if dir.is_empty() {
+        return None;
+    }
+    let mut path = PathBuf::from(dir);
+    if cfg!(target_os = "macos") && path.extension().is_some_and(|ext| ext == "app") {
+        path.push("Contents");
+        path.push("MacOS");
+    }
+    if !path.is_dir() {
+        println!(
+            "cargo::warning=the IDA installation {} in {} does not exist",
+            path.display(),
+            config_path.display()
+        );
+        return None;
+    }
+    Some(path)
+}
+
 fn link_path() -> PathBuf {
+    if let Some(path) = ida_config_install_dir() {
+        return path;
+    }
+
     match target_os().as_str() {
         "macos" => PathBuf::from("/Applications/IDA Professional 9.5.app/Contents/MacOS"),
         "linux" => PathBuf::from(env::var("HOME").unwrap()).join("ida-pro-9.5"),
