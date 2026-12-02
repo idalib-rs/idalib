@@ -1,0 +1,4 @@
+LIBRARY WS2_32.dll
+EXPORTS
+    closesocket@4 @3 NONAME
+    socket@12 @23 NONAME

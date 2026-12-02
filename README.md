@@ -216,6 +216,20 @@ development, otherwise the build will fail, e.g.:
 git submodule update --init --recursive
 ```
 
+### Testing
+
+The integration tests in `idalib/tests` open `tests/sample.dll` with IDA and
+check the results of the API, so they need a licensed IDA Pro installation.
+IDA must run on the main thread, so each test file is a separate binary with
+its own `main` (`harness = false` in `idalib/Cargo.toml`). The C source of the
+sample and the commands to build it are in `tests/sample_dll.c`.
+
+```sh
+export IDADIR=...
+
+cargo test -p idalib
+```
+
 ## Contributing (and AI-assisted development)
 
 For development with or without AI assistance via tools, such as Claude Code,

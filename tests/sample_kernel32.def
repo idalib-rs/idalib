@@ -1,0 +1,5 @@
+LIBRARY KERNEL32.dll
+EXPORTS
+    Sleep@4
+    CreateMutexA@12
+    CloseHandle@4
