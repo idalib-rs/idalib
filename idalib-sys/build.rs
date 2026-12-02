@@ -151,6 +151,12 @@ fn main() {
         ("MIPS_.*", "insn_mips.rs"),
     ];
 
+    // the bridge does not include allins.hpp, so autocxx does not track it
+    println!(
+        "cargo::rerun-if-changed={}",
+        ida.join("allins.hpp").display()
+    );
+
     for (prefix, output) in insn_consts {
         let insn = autocxx_bindgen::builder()
             .header(ida.join("pro.h").to_str().expect("path is valid string"))
