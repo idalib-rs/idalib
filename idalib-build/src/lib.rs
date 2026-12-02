@@ -20,6 +20,7 @@ fn ida_config_install_dir() -> Option<PathBuf> {
         return None;
     }
 
+    println!("cargo::rerun-if-env-changed=IDAUSR");
     let user_dirs: Vec<PathBuf> = match env::var_os("IDAUSR") {
         Some(dirs) => env::split_paths(&dirs)
             .filter(|dir| !dir.as_os_str().is_empty())
@@ -35,6 +36,8 @@ fn ida_config_install_dir() -> Option<PathBuf> {
         .into_iter()
         .map(|dir| dir.join("ida-config.json"))
         .find(|path| path.is_file())?;
+    // only a file that exists: cargo reruns the build script on every build for a missing one
+    println!("cargo::rerun-if-changed={}", config_path.display());
 
     let config = fs::read_to_string(&config_path)
         .map_err(anyhow::Error::from)
