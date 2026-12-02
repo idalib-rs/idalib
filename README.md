@@ -39,9 +39,13 @@ installation (with a valid license) is required. During build, the crates
 can locate an IDA installation using the following environment variable:
 
 - `IDADIR` (optional) set to the directory containing the `ida` executable
-  (e.g., `/Applications/IDA Professional v9.x/Contents/macOS` for macOS, or
-  `$HOME/ida-pro-9.x` for Linux). If not set, the build script will check
-  common locations.
+  (e.g., `/Applications/IDA Professional 9.x.app/Contents/MacOS` for macOS, or
+  `$HOME/ida-pro-9.x` for Linux). If not set, the build script uses the
+  installation directory in `Paths.ida-install-dir` of `ida-config.json`, which
+  `hcli ida set-default` writes. It reads the file from the first directory of
+  `$IDAUSR` that has one, or else from `$HOME/.idapro` on Linux and macOS and
+  `%APPDATA%\Hex-Rays\IDA Pro` on Windows. Otherwise, it uses the default
+  installation directory of IDA 9.5 for the platform.
 
 ### Projects using idalib
 
@@ -123,8 +127,9 @@ linking:
   the detected (or specified via `IDADIR`) installation directory.
 
 ⚠️ Warning: If you copy the `build.rs` from `idalib/examples`, you may encounter
-unexpected behaviour when IDA is installed in a non-default location and
-`IDADIR` is not set, for example:
+unexpected behaviour when IDA is installed in a non-default location, `IDADIR`
+is not set, and `ida-config.json` does not give the installation directory, for
+example:
 
 ```sh
 error while loading shared libraries: [libida.so]
